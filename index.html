@@ -47,7 +47,16 @@ video{width:100%;height:100%;object-fit:cover;display:block}
 .code{display:block;font:14px/1.45 ui-monospace,Consolas,monospace;background:var(--soft);
   padding:12px;border-radius:10px;word-break:break-all;margin-bottom:14px}
 
-.history{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.history-box summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;
+  align-items:center;font-weight:700;font-size:18px;user-select:none}
+.history-box summary::-webkit-details-marker{display:none}
+.history-box summary:focus-visible{outline:3px solid #a9c4fb;outline-offset:4px;border-radius:6px}
+.sum-meta{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:15px;font-weight:600}
+.chev{display:inline-block;transition:transform .2s ease}
+.history-box[open] .chev{transform:rotate(180deg)}
+.history-body{margin-top:12px}
+@media (prefers-reduced-motion: reduce){ .chev{transition:none} }
+.history{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
 .history li{display:flex;gap:12px;align-items:center;justify-content:space-between;
   padding:10px 12px;border-radius:10px;background:var(--soft)}
 .history li.clickable{cursor:pointer}
@@ -105,14 +114,19 @@ video{width:100%;height:100%;object-fit:cover;display:block}
     </div>
   </section>
 
-  <section class="card">
-    <div class="row between">
-      <h2>Історія</h2>
-      <button id="clear-btn" class="link-btn">Очистити</button>
+  <details class="card history-box" id="history-box">
+    <summary>
+      <span class="sum-title">Історія</span>
+      <span class="sum-meta"><span id="history-count">0</span><span class="chev" aria-hidden="true">▾</span></span>
+    </summary>
+    <div class="history-body">
+      <div class="row" style="justify-content:flex-end">
+        <button id="clear-btn" class="link-btn">Очистити</button>
+      </div>
+      <ul id="history" class="history"></ul>
+      <p id="history-empty" class="muted">Поки порожньо.</p>
     </div>
-    <ul id="history" class="history"></ul>
-    <p id="history-empty" class="muted">Поки порожньо.</p>
-  </section>
+  </details>
 </main>
 
 <div class="backdrop" id="backdrop" hidden></div>
@@ -290,6 +304,7 @@ video{width:100%;height:100%;object-fit:cover;display:block}
     const list = $('#history');
     list.textContent = '';
     const items = loadHistory();
+    $('#history-count').textContent = items.length;
     $('#history-empty').hidden = items.length > 0;
     items.forEach(it => {
       const li = document.createElement('li');
