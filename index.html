@@ -39,6 +39,7 @@ h3{font-size:15px;margin:20px 0 8px}
 .camera{position:relative;background:#0f1218;border-radius:var(--radius);overflow:hidden;aspect-ratio:4/3}
 /* дзеркало лише для показу; декодування йде з оригінального кадру */
 .camera.mirror video{transform:scaleX(-1)}
+.camera.drop{outline:3px dashed var(--accent);outline-offset:-6px}
 video{width:100%;height:100%;object-fit:cover;display:block}
 .frame{position:absolute;inset:12%;border:2px solid rgba(255,255,255,.9);border-radius:14px;pointer-events:none}
 .camera-empty{position:absolute;inset:0;display:grid;place-items:center;color:#cfd5e1;text-align:center;padding:20px}
@@ -102,6 +103,8 @@ video{width:100%;height:100%;object-fit:cover;display:block}
     </div>
     <div class="row" style="justify-content:center;margin-top:16px">
       <button id="toggle-btn" class="btn primary">Запустити камеру</button>
+      <button id="file-btn" class="btn" title="Можна також вставити скрін (Ctrl+V) або перетягнути картинку сюди">Вибрати картинку</button>
+      <input type="file" id="file-input" accept="image/*" hidden>
     </div>
     <p id="status" class="status" role="status" aria-live="polite"></p>
   </section>
@@ -228,6 +231,44 @@ video{width:100%;height:100%;object-fit:cover;display:block}
     return code ? code.data : null;
   }
 
+  /* ---------- картинка (скрін, файл, перетягування) ---------- */
+  async function decodeImage(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      if ('BarcodeDetector' in window) {
+        try {
+          const d = new BarcodeDetector({ formats: ['qr_code'] });
+          const found = await d.detect(img);
+          if (found.length) return found[0].rawValue;
+        } catch (e) { /* далі спробуємо jsQR */ }
+      }
+      await loadJsQR();
+      const w = img.naturalWidth, h = img.naturalHeight;
+      canvas.width = w; canvas.height = h;
+      ctx.drawImage(img, 0, 0, w, h);
+      const data = ctx.getImageData(0, 0, w, h);
+      const code = window.jsQR(data.data, w, h, { inversionAttempts: 'attemptBoth' });
+      return code ? code.data : null;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  async function scanImageFile(file) {
+    if (!file || !file.type.startsWith('image/')) { setStatus('Це не картинка. Оберіть PNG або JPG.'); return; }
+    setStatus('Шукаю QR-код на картинці…');
+    try {
+      const text = await decodeImage(file);
+      if (text) onFound(text.trim());
+      else setStatus('На картинці не знайдено QR-код. Спробуйте чіткіший скрін.');
+    } catch (e) {
+      setStatus('Не вдалося прочитати картинку.');
+    }
+  }
+
   async function tick() {
     if (!scanning) return;
     if (!paused) {
@@ -332,6 +373,28 @@ video{width:100%;height:100%;object-fit:cover;display:block}
 
   /* ---------- controls ---------- */
   $('#toggle-btn').addEventListener('click', () => (stream ? stopCamera() : startCamera()));
+  $('#file-btn').addEventListener('click', () => $('#file-input').click());
+  $('#file-input').addEventListener('change', e => {
+    scanImageFile(e.target.files[0]);
+    e.target.value = '';
+  });
+  document.addEventListener('paste', e => {
+    const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+    if (!item) return;
+    e.preventDefault();
+    scanImageFile(item.getAsFile());
+  });
+  const dropZone = $('.camera');
+  ['dragenter', 'dragover'].forEach(ev => dropZone.addEventListener(ev, e => {
+    e.preventDefault(); dropZone.classList.add('drop');
+  }));
+  ['dragleave', 'drop'].forEach(ev => dropZone.addEventListener(ev, e => {
+    e.preventDefault(); dropZone.classList.remove('drop');
+  }));
+  dropZone.addEventListener('drop', e => {
+    const f = e.dataTransfer?.files?.[0];
+    if (f) scanImageFile(f);
+  });
   $('#open-btn').addEventListener('click', () => {
     const t = $('#result-text').textContent;
     if (isSafeUrl(t) && !openTab(t)) setStatus('Браузер заблокував вікно. Дозвольте спливаючі вікна для цього сайту.');
