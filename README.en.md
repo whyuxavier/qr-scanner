@@ -8,6 +8,7 @@ A simple QR code scanner for the classroom. The teacher shows a QR code from a t
 
 - Reads QR codes from a laptop or phone camera.
 - Opens the scanned link in a new tab. Auto-open can be turned off in the menu.
+- The camera preview can be mirrored (only the on-screen image, scanning is unchanged).
 - Shows the scanned text with the buttons "Open", "Copy" and "Scan next".
 - Keeps the last 20 scans in the browser (history is never sent anywhere). The history is collapsed and expands on click.
 - Installs as an app (PWA) and works offline after the first load (the QR decoder is loaded from a CDN if the browser has no built-in QR detector).

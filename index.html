@@ -37,6 +37,8 @@ h3{font-size:15px;margin:20px 0 8px}
 .link-btn{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:4px}
 
 .camera{position:relative;background:#0f1218;border-radius:var(--radius);overflow:hidden;aspect-ratio:4/3}
+/* дзеркало лише для показу; декодування йде з оригінального кадру */
+.camera.mirror video{transform:scaleX(-1)}
 video{width:100%;height:100%;object-fit:cover;display:block}
 .frame{position:absolute;inset:12%;border:2px solid rgba(255,255,255,.9);border-radius:14px;pointer-events:none}
 .camera-empty{position:absolute;inset:0;display:grid;place-items:center;color:#cfd5e1;text-align:center;padding:20px}
@@ -147,6 +149,10 @@ video{width:100%;height:100%;object-fit:cover;display:block}
     <input type="checkbox" id="auto-chk">
     Відкривати посилання автоматично
   </label>
+  <label class="switch-row">
+    <input type="checkbox" id="mirror-chk">
+    Дзеркально відображати камеру
+  </label>
   <h3>Встановлення</h3>
   <p>У Chrome або Edge: меню ⋮ → «Встановити сайт як застосунок».</p>
   <a class="gh" href="https://github.com/whyuxavier/qr-scanner" target="_blank" rel="noopener">
@@ -163,6 +169,7 @@ video{width:100%;height:100%;object-fit:cover;display:block}
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   const KEY_HIST = 'qr-history';
   const KEY_AUTO = 'qr-autoopen';
+  const KEY_MIRROR = 'qr-mirror';
 
   let stream = null;
   let detector = null;
@@ -349,6 +356,16 @@ video{width:100%;height:100%;object-fit:cover;display:block}
 
   $('#auto-chk').checked = autoOpen();
   $('#auto-chk').addEventListener('change', e => store(KEY_AUTO, e.target.checked ? '1' : '0'));
+
+  function applyMirror(on) {
+    document.querySelector('.camera').classList.toggle('mirror', on);
+    $('#mirror-chk').checked = on;
+  }
+  applyMirror(read(KEY_MIRROR) === '1');
+  $('#mirror-chk').addEventListener('change', e => {
+    store(KEY_MIRROR, e.target.checked ? '1' : '0');
+    applyMirror(e.target.checked);
+  });
 
   /* ---------- install ---------- */
   window.addEventListener('beforeinstallprompt', e => {
