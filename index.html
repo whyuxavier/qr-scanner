@@ -379,10 +379,17 @@ video{width:100%;height:100%;object-fit:cover;display:block}
     e.target.value = '';
   });
   document.addEventListener('paste', e => {
-    const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
-    if (!item) return;
+    const cd = e.clipboardData;
+    if (!cd) return;
+    let file = [...(cd.items || [])].filter(i => i.kind === 'file').map(i => i.getAsFile()).find(f => f && f.type.startsWith('image/'));
+    if (!file) file = [...(cd.files || [])].find(f => f.type.startsWith('image/'));
+    if (!file) {
+      if ([...(cd.items || [])].some(i => i.kind === 'string')) return;
+      setStatus('У буфері немає картинки. Зробіть скрін ще раз або оберіть файл кнопкою.');
+      return;
+    }
     e.preventDefault();
-    scanImageFile(item.getAsFile());
+    scanImageFile(file);
   });
   const dropZone = $('.camera');
   ['dragenter', 'dragover'].forEach(ev => dropZone.addEventListener(ev, e => {
