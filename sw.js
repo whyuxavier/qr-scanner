@@ -1,4 +1,4 @@
-const CACHE = 'qr-scanner-v2';
+const CACHE = 'qr-scanner-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', event => {
