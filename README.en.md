@@ -50,13 +50,7 @@ For local testing, run `python3 -m http.server 8000` in the folder and open `htt
 
 ## Browser extension
 
-The [`extension`](extension) folder contains a Chrome and Edge extension: drag a box around a QR code on any page (corner to corner) and the extension reads it.
-
-- Start: toolbar button, <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>Q</kbd>, or right-click → «Сканувати QR-код».
-- The text is copied right away; the card has Open (for links), Copy and Again buttons.
-- Works offline and sends nothing anywhere.
-
-**Install without the Web Store:** open `chrome://extensions` (or `edge://extensions`), turn on Developer mode, click «Load unpacked» and choose the `extension` folder.
+The Chrome and Edge extension that reads QR codes right on the page (drag a box around a code) now lives in its own repository: [qr-scanner-extension](https://github.com/whyuxavier/qr-scanner-extension).
 
 ## Requirements
 
