@@ -48,6 +48,16 @@ The site consists of `index.html`, `manifest.json`, `sw.js` and `icon.svg`, with
 
 For local testing, run `python3 -m http.server 8000` in the folder and open `http://localhost:8000`.
 
+## Browser extension
+
+The [`extension`](extension) folder contains a Chrome and Edge extension: circle a QR code on any page with a pencil, like Google Lens, and the extension reads it.
+
+- Start: toolbar button, <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>Q</kbd>, or right-click → «Сканувати QR-код».
+- The text is copied right away; the card has Open (for links), Copy and Again buttons.
+- Works offline and sends nothing anywhere.
+
+**Install without the Web Store:** open `chrome://extensions` (or `edge://extensions`), turn on Developer mode, click «Load unpacked» and choose the `extension` folder.
+
 ## Requirements
 
 - Chrome, Edge or another modern browser with camera access.
