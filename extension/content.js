@@ -1,13 +1,12 @@
-// QR-сканер: обведи код — шар поверх сторінки (олівець, розпізнавання, віконце з результатом)
+// QR-сканер: виділи код — шар поверх сторінки (рамка, розпізнавання, віконце з результатом)
 (() => {
   if (window.__qrLens) return;
 
-  const PENCIL = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24"><path d="M3 21l1.2-4.6L16.6 4a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L7.6 19.8z" fill="#fff" stroke="#2f6fed" stroke-width="1.6" stroke-linejoin="round"/><path d="M14.8 5.8l3.4 3.4" stroke="#2f6fed" stroke-width="1.6"/><path d="M3 21l1.2-4.6 3.4 3.4z" fill="#2f6fed"/></svg>');
 
   const CSS = `
   :host{all:initial}
   *{box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  .wrap{position:fixed;inset:0;z-index:2147483647;cursor:url("${PENCIL}") 3 25,crosshair;user-select:none;-webkit-user-select:none;touch-action:none}
+  .wrap{position:fixed;inset:0;z-index:2147483647;cursor:crosshair;user-select:none;-webkit-user-select:none;touch-action:none}
   .shot{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   canvas{position:absolute;inset:0;width:100%;height:100%}
   .hint{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:9px 10px 9px 16px;border-radius:999px;background:#fff;color:#1b1f2a;font-size:14px;font-weight:600;box-shadow:0 6px 24px rgba(20,30,60,.25);cursor:default;white-space:nowrap}
@@ -40,6 +39,12 @@
   }
   function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close() } }
 
+  // рамка: від кута, де натиснули, до поточної точки
+  const rectOf = () => pts.length < 2 ? null : {
+    x: Math.min(pts[0][0], pts[1][0]), y: Math.min(pts[0][1], pts[1][1]),
+    w: Math.abs(pts[1][0] - pts[0][0]), h: Math.abs(pts[1][1] - pts[0][1])
+  };
+
   function paint() {
     if (!ctx) return;
     const w = cv.width, h = cv.height, d = devicePixelRatio || 1;
@@ -47,17 +52,20 @@
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = 'rgba(15,20,35,.38)';
     ctx.fillRect(0, 0, w, h);
-    if (pts.length < 2) return;
+    const r = rectOf();
+    if (!r || r.w < 1 || r.h < 1) return;
     ctx.setTransform(d, 0, 0, d, 0, 0);
-    ctx.beginPath();
-    ctx.moveTo(pts[0][0], pts[0][1]);
-    for (const p of pts) ctx.lineTo(p[0], p[1]);
-    if (!drawing) ctx.closePath();
-    // усередині обведення — сторінка без затемнення
-    ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = '#000'; ctx.fill(); ctx.restore();
-    ctx.lineJoin = ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 6; ctx.stroke();
-    ctx.strokeStyle = '#2f6fed'; ctx.lineWidth = 3; ctx.stroke();
+    // усередині рамки — сторінка без затемнення
+    ctx.clearRect(r.x, r.y, r.w, r.h);
+    ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 5; ctx.strokeRect(r.x, r.y, r.w, r.h);
+    ctx.strokeStyle = '#2f6fed'; ctx.lineWidth = 2.5; ctx.strokeRect(r.x, r.y, r.w, r.h);
+    // кутики
+    const c = Math.min(18, r.w / 3, r.h / 3);
+    ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath();
+    for (const [x, y, dx, dy] of [[r.x, r.y, 1, 1], [r.x + r.w, r.y, -1, 1], [r.x, r.y + r.h, 1, -1], [r.x + r.w, r.y + r.h, -1, -1]]) {
+      ctx.moveTo(x + dx * c, y); ctx.lineTo(x, y); ctx.lineTo(x, y + dy * c);
+    }
+    ctx.stroke();
   }
 
   function fitCanvas() {
@@ -67,10 +75,10 @@
   }
 
   function bbox() {
-    let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
-    for (const [x, y] of pts) { x1 = Math.min(x1, x); y1 = Math.min(y1, y); x2 = Math.max(x2, x); y2 = Math.max(y2, y) }
-    const pad = 10;
-    return { x: Math.max(0, x1 - pad), y: Math.max(0, y1 - pad), w: Math.min(innerWidth, x2 + pad) - Math.max(0, x1 - pad), h: Math.min(innerHeight, y2 + pad) - Math.max(0, y1 - pad) };
+    const r = rectOf(), pad = 6;
+    const x1 = Math.max(0, r.x - pad), y1 = Math.max(0, r.y - pad);
+    const x2 = Math.min(innerWidth, r.x + r.w + pad), y2 = Math.min(innerHeight, r.y + r.h + pad);
+    return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
   }
 
   function crop(r, scale) {
@@ -142,9 +150,9 @@
     if (text == null) {
       st.textContent = 'Код не знайдено'; st.classList.add('bad');
       const p = document.createElement('p'); p.className = 'msg';
-      p.textContent = 'Обведи QR-код ще раз — так, щоб він увесь потрапив у лінію.';
+      p.textContent = 'Виділи QR-код ще раз — так, щоб він увесь потрапив у рамку.';
       card.append(p);
-      btn('Обвести ще раз', 'pri', () => { card.remove(); pts = []; paint() });
+      btn('Виділити ще раз', 'pri', () => { card.remove(); pts = []; paint() });
     } else {
       const t = document.createElement('div'); t.className = 'txt'; t.textContent = text; card.append(t);
       st.textContent = 'Код прочитано';
@@ -161,9 +169,9 @@
 
   async function finish() {
     drawing = false;
-    if (pts.length < 3) { pts = []; paint(); return }
+    const rr = rectOf();
+    if (!rr || rr.w < 12 || rr.h < 12) { pts = []; paint(); return }
     const r = bbox();
-    if (r.w < 12 || r.h < 12) { pts = []; paint(); return }
     paint();
     busy = true;
     let text = null;
@@ -183,7 +191,7 @@
     shotImg = img;
     cv = document.createElement('canvas'); ctx = cv.getContext('2d');
     const hint = document.createElement('div'); hint.className = 'hint';
-    hint.innerHTML = '<span>Обведи QR-код олівцем</span><kbd>Esc</kbd>';
+    hint.innerHTML = '<span>Виділи QR-код рамкою</span><kbd>Esc</kbd>';
     const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.setAttribute('aria-label', 'Скасувати');
     x.addEventListener('click', close);
     hint.append(x);
@@ -202,8 +210,7 @@
     });
     wrap.addEventListener('pointermove', e => {
       if (!drawing) return;
-      const l = pts[pts.length - 1];
-      if (Math.hypot(e.clientX - l[0], e.clientY - l[1]) > 2) { pts.push([e.clientX, e.clientY]); paint() }
+      pts[1] = [Math.max(0, Math.min(innerWidth, e.clientX)), Math.max(0, Math.min(innerHeight, e.clientY))]; paint();
     });
     wrap.addEventListener('pointerup', () => { if (drawing) finish() });
     wrap.addEventListener('pointercancel', () => { drawing = false; pts = []; paint() });

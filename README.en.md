@@ -50,7 +50,7 @@ For local testing, run `python3 -m http.server 8000` in the folder and open `htt
 
 ## Browser extension
 
-The [`extension`](extension) folder contains a Chrome and Edge extension: circle a QR code on any page with a pencil, like Google Lens, and the extension reads it.
+The [`extension`](extension) folder contains a Chrome and Edge extension: drag a box around a QR code on any page (corner to corner) and the extension reads it.
 
 - Start: toolbar button, <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>Q</kbd>, or right-click → «Сканувати QR-код».
 - The text is copied right away; the card has Open (for links), Copy and Again buttons.
