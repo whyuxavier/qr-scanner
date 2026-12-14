@@ -1,6 +1,6 @@
 # QR Scanner for Teachers
 
-🇺🇦 [Українська версія](README.md)
+<p align="center"><a href="README.md">🇺🇦 Українська</a> &nbsp;|&nbsp; <b>🇬🇧 English</b></p>
 
 A simple QR code scanner for the classroom. The teacher shows a QR code from a textbook to the laptop camera, and the link opens in the browser automatically. The site can be installed as a standalone app.
 
@@ -35,7 +35,7 @@ A simple QR code scanner for the classroom. The teacher shows a QR code from a t
 
 ## Install as an app
 
-- **Chrome or Edge:** click "Install" in the site header, or use the ⋮ menu → "Install site as an app".
+- **Chrome or Edge:** open the site menu (☰) → "Встановити застосунок" (Install app), or use the ⋮ menu → "Install site as an app".
 - After installing, the scanner opens in its own window without the address bar.
 
 ## Run locally or on GitHub Pages
